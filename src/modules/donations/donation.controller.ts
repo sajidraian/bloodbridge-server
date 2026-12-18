@@ -170,3 +170,227 @@ export const getDonationById = async (
     });
   }
 };
+export const updateDonationRequest = async (
+  req: AuthRequest,
+  res: Response
+) => {
+  try {
+    const donation = await Donation.findById(req.params.id);
+
+    if (!donation) {
+      return res.status(404).json({
+        success: false,
+        message: "Donation request not found.",
+      });
+    }
+
+    if (donation.requester.toString() !== req.user?.id) {
+      return res.status(403).json({
+        success: false,
+        message: "You can only update your own requests.",
+      });
+    }
+
+    if (donation.status !== "pending") {
+      return res.status(400).json({
+        success: false,
+        message: "Only pending requests can be edited.",
+      });
+    }
+
+    const allowedFields = [
+      "recipientName",
+      "recipientDistrict",
+      "recipientUpazila",
+      "hospitalName",
+      "fullAddress",
+      "bloodGroup",
+      "donationDate",
+      "donationTime",
+      "requestMessage",
+    ];
+
+    allowedFields.forEach((field) => {
+      if (req.body[field] !== undefined) {
+        (donation as any)[field] = req.body[field];
+      }
+    });
+
+    await donation.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Donation request updated successfully.",
+      data: donation,
+    });
+  } catch (error) {
+    console.error("Update donation error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error.",
+    });
+  }
+};
+export const deleteDonationRequest = async (
+  req: AuthRequest,
+  res: Response
+) => {
+  try {
+    const donation = await Donation.findById(req.params.id);
+
+    if (!donation) {
+      return res.status(404).json({
+        success: false,
+        message: "Donation request not found.",
+      });
+    }
+
+    if (donation.requester.toString() !== req.user?.id) {
+      return res.status(403).json({
+        success: false,
+        message: "You can only delete your own requests.",
+      });
+    }
+
+    if (donation.status !== "pending") {
+      return res.status(400).json({
+        success: false,
+        message: "Only pending requests can be deleted.",
+      });
+    }
+
+    await donation.deleteOne();
+
+    return res.status(200).json({
+      success: true,
+      message: "Donation request deleted successfully.",
+    });
+  } catch (error) {
+    console.error("Delete donation error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error.",
+    });
+  }
+};
+export const acceptDonationRequest = async (
+  req: AuthRequest,
+  res: Response
+) => {
+  try {
+    const user = await User.findById(req.user?.id);
+
+    if (!user || user.status !== "active") {
+      return res.status(403).json({
+        success: false,
+        message: "Your account cannot accept donation requests.",
+      });
+    }
+
+    const donation = await Donation.findById(req.params.id);
+
+    if (!donation) {
+      return res.status(404).json({
+        success: false,
+        message: "Donation request not found.",
+      });
+    }
+
+    if (donation.status !== "pending") {
+      return res.status(400).json({
+        success: false,
+        message: "This request is no longer available.",
+      });
+    }
+
+    if (donation.requester.toString() === user._id.toString()) {
+      return res.status(400).json({
+        success: false,
+        message: "You cannot accept your own donation request.",
+      });
+    }
+
+    donation.status = "inprogress";
+    donation.donor = user._id as any;
+    donation.donorName = user.name;
+    donation.donorEmail = user.email;
+
+    await donation.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "You have accepted this donation request.",
+      data: donation,
+    });
+  } catch (error) {
+    console.error("Accept donation error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error.",
+    });
+  }
+};
+export const updateDonationStatus = async (
+  req: AuthRequest,
+  res: Response
+) => {
+  try {
+    const { status } = req.body;
+
+    if (!["done", "canceled"].includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid status.",
+      });
+    }
+
+    const donation = await Donation.findById(req.params.id);
+
+    if (!donation) {
+      return res.status(404).json({
+        success: false,
+        message: "Donation request not found.",
+      });
+    }
+
+    const isRequester =
+      donation.requester.toString() === req.user?.id;
+
+    const isStaff =
+      req.user?.role === "admin" ||
+      req.user?.role === "volunteer";
+
+    if (!isRequester && !isStaff) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not allowed to update this request.",
+      });
+    }
+
+    if (donation.status !== "inprogress") {
+      return res.status(400).json({
+        success: false,
+        message: "Only in-progress requests can be completed or canceled.",
+      });
+    }
+
+    donation.status = status;
+    await donation.save();
+
+    return res.status(200).json({
+      success: true,
+      message: `Donation request ${status} successfully.`,
+      data: donation,
+    });
+  } catch (error) {
+    console.error("Update status error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error.",
+    });
+  }
+};
