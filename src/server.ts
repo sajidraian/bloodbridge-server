@@ -1,10 +1,15 @@
 import express, { Request, Response } from "express";
 import cors from "cors";
+import dotenv from "dotenv";
+import connectDB from "./config/db";
+import authRoutes from "./modules/auth/auth.routes";
+dotenv.config();
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
+app.use("/api/auth", authRoutes);
 
 app.get("/", (req: Request, res: Response) => {
   res.send("BloodBridge API is running!");
@@ -17,8 +22,14 @@ app.get("/api/health", (req: Request, res: Response) => {
   });
 });
 
-const PORT = 5000;
+const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-  console.log(`BloodBridge server running on port ${PORT}`);
-});
+const startServer = async (): Promise<void> => {
+  await connectDB();
+
+  app.listen(PORT, () => {
+    console.log(`BloodBridge server running on port ${PORT}`);
+  });
+};
+
+startServer();
