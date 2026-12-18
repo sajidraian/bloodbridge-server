@@ -7,6 +7,7 @@ import { verifyToken, AuthRequest } from "./middlewares/auth.middleware";
 import userRoutes from "./modules/users/user.routes";
 import donationRoutes from "./modules/donations/donation.routes";
 import adminRoutes from "./modules/users/admin.routes";
+import statsRoutes from "./modules/users/stats.routes";
 dotenv.config();
 
 const app = express();
@@ -17,7 +18,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/donations", donationRoutes);
-app.use("/api/admin", adminRoutes);
+app.use("/api/stats", statsRoutes);
+
 app.get("/", (req: Request, res: Response) => {
   res.send("BloodBridge API is running!");
 });
