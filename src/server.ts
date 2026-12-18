@@ -3,6 +3,7 @@ import cors from "cors";
 import dotenv from "dotenv";
 import connectDB from "./config/db";
 import authRoutes from "./modules/auth/auth.routes";
+import { verifyToken, AuthRequest } from "./middlewares/auth.middleware";
 dotenv.config();
 
 const app = express();
@@ -21,7 +22,17 @@ app.get("/api/health", (req: Request, res: Response) => {
     message: "BloodBridge Server is healthy",
   });
 });
-
+app.get(
+  "/api/auth/me",
+  verifyToken,
+  (req: AuthRequest, res: Response) => {
+    res.status(200).json({
+      success: true,
+      message: "Authenticated user information",
+      user: req.user,
+    });
+  }
+);
 const PORT = process.env.PORT || 5000;
 
 const startServer = async (): Promise<void> => {
