@@ -4,6 +4,7 @@ import dotenv from "dotenv";
 import connectDB from "./config/db";
 import authRoutes from "./modules/auth/auth.routes";
 import { verifyToken, AuthRequest } from "./middlewares/auth.middleware";
+import userRoutes from "./modules/users/user.routes";
 dotenv.config();
 
 const app = express();
@@ -11,6 +12,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 app.use("/api/auth", authRoutes);
+app.use("/api/users", userRoutes);
 
 app.get("/", (req: Request, res: Response) => {
   res.send("BloodBridge API is running!");
