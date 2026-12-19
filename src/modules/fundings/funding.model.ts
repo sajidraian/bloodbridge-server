@@ -7,7 +7,7 @@ export interface IFunding extends mongoose.Document {
   amount: number;
   currency: string;
   paymentStatus: "pending" | "paid" | "failed";
-  paymentGateway: "sslcommerz" | "stripe";
+paymentGateway: "sslcommerz";
   transactionId?: string;
   paymentSessionId?: string;
   paidAt?: Date;
@@ -55,10 +55,10 @@ const fundingSchema = new Schema<IFunding>(
     },
 
     paymentGateway: {
-      type: String,
-      enum: ["sslcommerz", "stripe"],
-      required: true,
-    },
+  type: String,
+  enum: ["sslcommerz"],
+  required: true,
+},
 
     transactionId: {
       type: String,
