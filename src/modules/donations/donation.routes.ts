@@ -8,17 +8,17 @@ import {
   updateDonationRequest,
   deleteDonationRequest,
   acceptDonationRequest,
-  updateDonationStatus,
+  updateDonationStatus,\n  getAllDonationRequests,
 } from "./donation.controller";
 
-import { verifyToken } from "../../middlewares/auth.middleware";
+import { verifyToken } from "../../middlewares/auth.middleware";\nimport { authorizeRoles } from "../../middlewares/role.middleware";
 
 const router = Router();
 
 // Public route
 router.get("/", getPendingDonationRequests);
 
-// Private routes
+// Staff management route\nrouter.get("/manage/all", verifyToken, authorizeRoles("admin", "volunteer"), getAllDonationRequests);\n\n// Private routes
 router.post("/", verifyToken, createDonationRequest);
 router.get("/my", verifyToken, getMyDonationRequests);
 
