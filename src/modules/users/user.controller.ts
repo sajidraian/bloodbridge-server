@@ -81,7 +81,7 @@ export const updateMyProfile = async (
 export const searchDonors = async (req: Request, res: Response) => {
   try {
     const { bloodGroup, district, upazila } = req.query;
-    const filter: Record<string, string> = { role: "donor", status: "active" };
+    const filter: Record<string, any> = { role: "donor", status: "active" };
     if (bloodGroup) filter.bloodGroup = String(bloodGroup);
     if (district) filter.district = String(district);
     if (upazila) filter.upazila = String(upazila);
