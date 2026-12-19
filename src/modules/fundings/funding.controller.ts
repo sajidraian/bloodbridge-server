@@ -79,8 +79,8 @@ export const fundingSuccess = async (req: Request, res: Response) => {
   }
 };
 
-export const fundingFailure = async (req: Request, res: Response) => {
-  const tranId = String(req.body.tran_id || "");
-  if (tranId) await Funding.updateOne({ transactionId: tranId, paymentStatus: "pending" }, { $set: { paymentStatus: "failed" } });
+export const fundingFailure = async (_req: Request, res: Response) => {
+  // A browser callback alone is not proof of payment failure; leave the record pending.
+  // The verified success callback is the only path that can mark a contribution as paid.
   return res.redirect(`${frontend()}/funding?payment=failed`);
 };
