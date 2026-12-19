@@ -82,11 +82,17 @@ export const searchDonors = async (req: Request, res: Response) => {
   try {
     const { bloodGroup, district, upazila } = req.query;
     const filter: Record<string, any> = { role: "donor", status: "active" };
+    const escapeRegex = (value: string) => value.replace(/[.*+?^$|(){}[\]\\]/g, "\\$&");
     if (bloodGroup) filter.bloodGroup = String(bloodGroup);
-    if (district) filter.district = new RegExp(String(district).replace(/[.*+?^${}()|[\]\\]/g, "\\if (district) filter.district = String(district);"), "i");
-    if (upazila) filter.upazila = new RegExp(String(upazila).replace(/[.*+?^${}()|[\]\\]/g, "\\if (upazila) filter.upazila = String(upazila);"), "i");
-    if (!bloodGroup && !district && !upazila) return res.status(400).json({ success: false, message: "Choose at least one search filter." });
-    const donors = await User.find(filter).select("name avatar bloodGroup district upazila").sort({ name: 1 }).limit(100);
+    if (district) filter.district = new RegExp(escapeRegex(String(district)), "i");
+    if (upazila) filter.upazila = new RegExp(escapeRegex(String(upazila)), "i");
+    if (!bloodGroup && !district && !upazila) {
+      return res.status(400).json({ success: false, message: "Choose at least one search filter." });
+    }
+    const donors = await User.find(filter)
+      .select("name avatar bloodGroup district upazila")
+      .sort({ name: 1 })
+      .limit(100);
     return res.status(200).json({ success: true, total: donors.length, data: donors });
   } catch (error) {
     console.error("Search donors error:", error);
