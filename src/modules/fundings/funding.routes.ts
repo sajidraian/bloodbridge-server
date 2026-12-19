@@ -1,0 +1,13 @@
+import { Router } from "express";
+import { verifyToken } from "../../middlewares/auth.middleware";
+import { authorizeRoles } from "../../middlewares/role.middleware";
+import { createFundingSession, getFundingHistory, getMyFunding, fundingSuccess, fundingFailure } from "./funding.controller";
+const router = Router();
+router.get("/", verifyToken, getFundingHistory);
+router.get("/mine", verifyToken, getMyFunding);
+router.post("/checkout", verifyToken, createFundingSession);
+router.post("/success", fundingSuccess);
+router.post("/fail", fundingFailure);
+router.post("/cancel", fundingFailure);
+router.post("/ipn", fundingSuccess);
+export default router;
