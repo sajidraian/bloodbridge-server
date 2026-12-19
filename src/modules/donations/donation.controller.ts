@@ -394,3 +394,15 @@ export const updateDonationStatus = async (
     });
   }
 };
+export const getAllDonationRequests = async (req: AuthRequest, res: Response) => {
+  try {
+    const { status } = req.query;
+    const filter: Record<string, string> = {};
+    if (["pending", "inprogress", "done", "canceled"].includes(String(status))) filter.status = String(status);
+    const donations = await Donation.find(filter).sort({ createdAt: -1 });
+    return res.status(200).json({ success: true, total: donations.length, data: donations });
+  } catch (error) {
+    console.error("Get all donations error:", error);
+    return res.status(500).json({ success: false, message: "Internal server error." });
+  }
+};
