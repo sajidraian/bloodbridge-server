@@ -1,4 +1,4 @@
-import { Response } from "express";
+import { Request, Response } from "express";
 import User from "./user.model";
 import { AuthRequest } from "../../middlewares/auth.middleware";
 
@@ -76,7 +76,8 @@ export const updateMyProfile = async (
     });
   }
 };
-\n// Public donor search. Only minimal public profile fields are returned.
+
+// Public donor search. Only minimal public profile fields are returned.
 export const searchDonors = async (req: Request, res: Response) => {
   try {
     const { bloodGroup, district, upazila } = req.query;
