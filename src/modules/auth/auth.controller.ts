@@ -23,8 +23,7 @@ export const registerUser = async (req: Request, res: Response) => {
       !bloodGroup ||
       !district ||
       !upazila ||
-      !password ||
-      !confirm_password
+      !password
     ) {
       return res.status(400).json({
         success: false,
@@ -33,7 +32,7 @@ export const registerUser = async (req: Request, res: Response) => {
     }
 
     // Check password match
-    if (password !== confirm_password) {
+    if (confirm_password && password !== confirm_password) {
       return res.status(400).json({
         success: false,
         message: "Passwords do not match.",
@@ -58,7 +57,7 @@ export const registerUser = async (req: Request, res: Response) => {
     // Create user
     const newUser = await User.create({
       name,
-      email,
+      email: email.trim().toLowerCase(),
       avatar: avatar || "",
       bloodGroup,
       district,
