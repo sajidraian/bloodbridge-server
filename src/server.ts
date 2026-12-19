@@ -10,6 +10,7 @@ import adminRoutes from "./modules/users/admin.routes";
 import statsRoutes from "./modules/users/stats.routes";
 import fundingRoutes from "./modules/fundings/funding.routes";
 import chatbotRoutes from "./modules/chatbot/chatbot.routes";
+import contactRoutes from "./modules/contact/contact.routes";
 dotenv.config();
 
 const app = express();
@@ -24,6 +25,7 @@ app.use("/api/donations", donationRoutes);
 app.use("/api/stats", statsRoutes);
 app.use("/api/funding", fundingRoutes);
 app.use("/api/chatbot", chatbotRoutes);
+app.use("/api/contact", contactRoutes);
 
 app.get("/", (req: Request, res: Response) => {
   res.send("BloodBridge API is running!");
