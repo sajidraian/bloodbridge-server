@@ -76,3 +76,19 @@ export const updateMyProfile = async (
     });
   }
 };
+\n// Public donor search. Only minimal public profile fields are returned.
+export const searchDonors = async (req: Request, res: Response) => {
+  try {
+    const { bloodGroup, district, upazila } = req.query;
+    const filter: Record<string, string> = { role: "donor", status: "active" };
+    if (bloodGroup) filter.bloodGroup = String(bloodGroup);
+    if (district) filter.district = String(district);
+    if (upazila) filter.upazila = String(upazila);
+    if (!bloodGroup && !district && !upazila) return res.status(400).json({ success: false, message: "Choose at least one search filter." });
+    const donors = await User.find(filter).select("name avatar bloodGroup district upazila").sort({ name: 1 }).limit(100);
+    return res.status(200).json({ success: true, total: donors.length, data: donors });
+  } catch (error) {
+    console.error("Search donors error:", error);
+    return res.status(500).json({ success: false, message: "Internal server error." });
+  }
+};
