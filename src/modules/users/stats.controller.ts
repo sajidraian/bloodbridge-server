@@ -154,7 +154,7 @@ const getDonationBuckets = async (start: Date, unit: TrendUnit) => {
             date: "$createdAt",
             unit,
             timezone: DHAKA_TIME_ZONE,
-            ...(unit === "week" ? { startOfWeek: "Monday" } : {}),
+            ...(unit === "week" ? { startOfWeek: "monday" } : {}),
           },
         },
         count: { $sum: 1 },
