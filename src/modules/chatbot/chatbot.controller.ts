@@ -81,13 +81,30 @@ export const askDonationAssistant = async (req: Request, res: Response) => {
     return res.status(400).json({ success: false, message: "Enter a question of up to 1,000 characters." });
   }
 
+  const history = Array.isArray(req.body?.history)
+    ? req.body.history.slice(-8).flatMap((item: unknown) => {
+        if (!item || typeof item !== "object") return [];
+        const entry = item as { role?: unknown; text?: unknown };
+        if (
+          (entry.role !== "user" && entry.role !== "assistant") ||
+          typeof entry.text !== "string" ||
+          !entry.text.trim()
+        ) return [];
+
+        return [{
+          role: entry.role === "assistant" ? "model" as const : "user" as const,
+          parts: [{ text: entry.text.trim().slice(0, 1000) }],
+        }];
+      })
+    : [];
+
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     return res.status(200).json({
       success: true,
       mode: "knowledge-base",
       answer: fallback(question),
-      notice: "Gemini is not configured. Showing the built-in blood-donation guidance instead.",
+      notice: "I’m using the built-in BloodBridge guidance right now, so my answers may be more limited.",
     });
   }
 
@@ -104,7 +121,10 @@ export const askDonationAssistant = async (req: Request, res: Response) => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemInstruction }] },
-        contents: [{ role: "user", parts: [{ text: question }] }],
+        contents: [
+          ...history,
+          { role: "user", parts: [{ text: question }] },
+        ],
         generationConfig: { temperature: 0.3, maxOutputTokens: 450 },
       }),
     });
@@ -128,7 +148,7 @@ export const askDonationAssistant = async (req: Request, res: Response) => {
         success: true,
         mode: "knowledge-base",
         answer: fallback(question),
-        notice: "Gemini is temporarily unavailable. Showing built-in blood-donation guidance."
+        notice: "AI responses are temporarily unavailable, so I’m showing built-in BloodBridge guidance."
       });
     }
 
@@ -143,7 +163,7 @@ export const askDonationAssistant = async (req: Request, res: Response) => {
         success: true,
         mode: "knowledge-base",
         answer: fallback(question),
-        notice: "Gemini returned an empty response. Showing built-in guidance instead.",
+        notice: "I couldn’t prepare an AI response, so I’m showing built-in BloodBridge guidance instead.",
       });
     }
 
@@ -162,8 +182,8 @@ export const askDonationAssistant = async (req: Request, res: Response) => {
       mode: "knowledge-base",
       answer: fallback(question),
       notice: timedOut
-        ? "Gemini took too long to respond. Showing built-in guidance instead."
-        : "Could not connect to Gemini. Showing built-in guidance instead."
+        ? "The AI response took too long, so I’m showing built-in BloodBridge guidance instead."
+        : "The AI service could not be reached, so I’m showing built-in BloodBridge guidance instead."
     });
   } finally {
     clearTimeout(timeout);
