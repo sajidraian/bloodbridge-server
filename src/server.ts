@@ -11,7 +11,21 @@ import statsRoutes from "./modules/users/stats.routes";
 import fundingRoutes from "./modules/fundings/funding.routes";
 import chatbotRoutes from "./modules/chatbot/chatbot.routes";
 import contactRoutes from "./modules/contact/contact.routes";
+
+// Load local .env values, including replacing an empty inherited variable.
+// Non-empty deployment environment values remain authoritative.
 dotenv.config();
+if (!process.env.GEMINI_API_KEY?.trim()) {
+  const localEnv = dotenv.config({ override: true });
+  if (localEnv.parsed?.GEMINI_API_KEY?.trim()) {
+    process.env.GEMINI_API_KEY = localEnv.parsed.GEMINI_API_KEY.trim();
+  }
+}
+
+console.log(
+  "[ENV CHECK] Gemini key loaded:",
+  Boolean(process.env.GEMINI_API_KEY?.trim())
+);
 
 const app = express();
 
