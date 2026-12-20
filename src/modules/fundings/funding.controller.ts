@@ -117,7 +117,22 @@ export const createFundingSession = async (req: AuthRequest, res: Response) => {
       cus_phone: "01700000000",
     }), 20000);
 
-    if (!session?.GatewayPageURL) throw new Error("Payment gateway did not return a checkout URL.");
+    // Log only non-sensitive gateway diagnostics. Never log credentials,
+    // customer details, session keys, or the full checkout URL.
+    console.info("[SSLCOMMERZ] Init response:", {
+      status: session?.status ?? null,
+      failedreason: session?.failedreason ?? null,
+      hasGatewayPageURL: Boolean(session?.GatewayPageURL),
+      responseKeys: session && typeof session === "object" ? Object.keys(session) : [],
+    });
+
+    if (!session?.GatewayPageURL) {
+      throw new Error(
+        session?.failedreason
+          ? `SSLCommerz rejected checkout initialization: ${String(session.failedreason)}`
+          : "Payment gateway did not return a checkout URL."
+      );
+    }
 
     funding.paymentSessionId = String(session.sessionkey || "");
     await funding.save();
