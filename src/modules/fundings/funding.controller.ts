@@ -1,29 +1,39 @@
 import { Request, Response } from "express";
 import Funding from "./funding.model";
 import User from "../users/user.model";
-import { getSslCommerz } from "../../config/sslcommerz";
 import { AuthRequest } from "../../middlewares/auth.middleware";
 
 const frontend = () => (process.env.FRONTEND_URL || "http://localhost:3000").replace(/\/$/, "");
 const backend = () => (process.env.BACKEND_URL || `http://localhost:${process.env.PORT || 5000}`).replace(/\/$/, "");
 
-const withTimeout = <T>(promise: Promise<T>, milliseconds: number): Promise<T> =>
-  new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(
-      () => reject(new Error("SSLCommerz checkout request timed out. Please try again.")),
-      milliseconds
-    );
-    promise.then(
-      (value) => {
-        clearTimeout(timer);
-        resolve(value);
-      },
-      (error) => {
-        clearTimeout(timer);
-        reject(error);
-      }
-    );
+const initiateSslCommerz = async (payload: Record<string, string>): Promise<any> => {
+  const storeId = process.env.SSLCOMMERZ_STORE_ID?.trim();
+  const storePassword = process.env.SSLCOMMERZ_STORE_PASSWORD?.trim();
+  if (!storeId || !storePassword) {
+    throw new Error("SSLCommerz Store credentials are missing.");
+  }
+
+  const form = new URLSearchParams({ store_id: storeId, store_passwd: storePassword, ...payload });
+  const response = await fetch("https://sandbox.sslcommerz.com/gwprocess/v4/api.php", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: form.toString(),
+    signal: AbortSignal.timeout(25000),
   });
+
+  const responseText = await response.text();
+  let data: any;
+  try {
+    data = JSON.parse(responseText);
+  } catch {
+    throw new Error(`SSLCommerz returned a non-JSON response (HTTP ${response.status}).`);
+  }
+
+  if (!response.ok) {
+    throw new Error(`SSLCommerz API returned HTTP ${response.status}: ${String(data?.failedreason || data?.message || "Request rejected")}`);
+  }
+  return data;
+};
 
 const callbackValue = (req: Request, key: string): string =>
   String(req.body?.[key] ?? req.query?.[key] ?? "").trim();
@@ -95,9 +105,8 @@ export const createFundingSession = async (req: AuthRequest, res: Response) => {
       transactionId: tranId,
     });
 
-    const gateway = getSslCommerz();
-    const session = await withTimeout(gateway.init({
-      total_amount: amount,
+    const session = await initiateSslCommerz({
+      total_amount: String(amount),
       currency: "BDT",
       tran_id: tranId,
       success_url: `${backend()}/api/funding/success`,
@@ -115,7 +124,7 @@ export const createFundingSession = async (req: AuthRequest, res: Response) => {
       cus_postcode: "0000",
       cus_country: "Bangladesh",
       cus_phone: "01700000000",
-    }), 20000);
+    });
 
     // Log only non-sensitive gateway diagnostics. Never log credentials,
     // customer details, session keys, or the full checkout URL.
