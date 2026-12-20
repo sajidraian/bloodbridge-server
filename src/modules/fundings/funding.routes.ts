@@ -4,9 +4,8 @@ import {
   createFundingSession,
   getFundingHistory,
   getMyFunding,
-  fundingSuccess,
+  verifyStripeSuccess,
   fundingFailure,
-  fundingIpn,
 } from "./funding.controller";
 
 const router = Router();
@@ -14,9 +13,7 @@ const router = Router();
 router.get("/", verifyToken, getFundingHistory);
 router.get("/mine", verifyToken, getMyFunding);
 router.post("/checkout", verifyToken, createFundingSession);
-router.post("/success", fundingSuccess);
-router.post("/fail", fundingFailure);
-router.post("/cancel", fundingFailure);
-router.post("/ipn", fundingIpn);
+router.get("/success", verifyStripeSuccess);
+router.get("/cancel", fundingFailure);
 
 export default router;
