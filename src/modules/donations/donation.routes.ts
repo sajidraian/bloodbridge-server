@@ -30,8 +30,8 @@ router.get("/my", verifyToken, getMyDonationRequests);
 router.patch("/:id/accept", verifyToken, acceptDonationRequest);
 router.patch("/:id/status", verifyToken, updateDonationStatus);
 
-router.patch("/:id", verifyToken, updateDonationRequest);
-router.delete("/:id", verifyToken, deleteDonationRequest);
+router.patch("/:id", verifyToken, authorizeRoles("admin", "donor"), updateDonationRequest);
+router.delete("/:id", verifyToken, authorizeRoles("admin", "donor"), deleteDonationRequest);
 
 router.get("/:id", verifyToken, getDonationById);
 
