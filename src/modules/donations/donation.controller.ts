@@ -78,38 +78,57 @@ export const getDonationById = async (req: AuthRequest, res: Response) => {
 
 export const updateDonationRequest = async (req: AuthRequest, res: Response) => {
   try {
-    const donation = await Donation.findById(req.params.id);
-    if (!donation) return res.status(404).json({ success: false, message: "Donation request not found." });
-    if (donation.requester.toString() !== req.user?.id) {
-      return res.status(403).json({ success: false, message: "You can only update your own requests." });
+    const allowedFields = ["recipientName", "recipientDistrict", "recipientUpazila", "hospitalName", "fullAddress", "bloodGroup", "donationDate", "donationTime", "requestMessage"] as const;
+    const updates: Record<string, string> = {};
+    for (const field of allowedFields) {
+      if (Object.prototype.hasOwnProperty.call(req.body, field)) {
+        if (typeof req.body[field] !== "string") {
+          return res.status(400).json({ success: false, message: `Invalid ${field} value.` });
+        }
+        updates[field] = req.body[field].trim();
+      }
     }
-    if (donation.status !== "pending") {
-      return res.status(400).json({ success: false, message: "Only pending requests can be edited." });
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ success: false, message: "Provide at least one field to update." });
     }
-    const allowedFields = ["recipientName", "recipientDistrict", "recipientUpazila", "hospitalName", "fullAddress", "bloodGroup", "donationDate", "donationTime", "requestMessage"];
-    allowedFields.forEach((field) => {
-      if (req.body[field] !== undefined) (donation as any)[field] = req.body[field];
-    });
-    await donation.save();
+    const requiredFields = ["recipientName", "recipientDistrict", "recipientUpazila", "hospitalName", "fullAddress", "bloodGroup", "donationDate", "donationTime"];
+    if (requiredFields.some((field) => field in updates && !updates[field])) {
+      return res.status(400).json({ success: false, message: "Required donation request fields cannot be empty." });
+    }
+    const donation = await Donation.findOneAndUpdate(
+      { _id: req.params.id, requester: req.user?.id, status: "pending" },
+      { $set: updates },
+      { new: true, runValidators: true }
+    );
+    if (!donation) {
+      const exists = await Donation.exists({ _id: req.params.id });
+      if (!exists) return res.status(404).json({ success: false, message: "Donation request not found." });
+      const owned = await Donation.exists({ _id: req.params.id, requester: req.user?.id });
+      if (!owned) return res.status(403).json({ success: false, message: "You can only update your own requests." });
+      return res.status(409).json({ success: false, message: "Only pending requests can be edited." });
+    }
     return res.status(200).json({ success: true, message: "Donation request updated successfully.", data: donation });
   } catch (error) {
     console.error("Update donation error:", error);
-    return res.status(500).json({ success: false, message: "Internal server error." });
+    return res.status(400).json({ success: false, message: "Invalid donation request data." });
   }
 };
 
 export const deleteDonationRequest = async (req: AuthRequest, res: Response) => {
   try {
-    const donation = await Donation.findById(req.params.id);
-    if (!donation) return res.status(404).json({ success: false, message: "Donation request not found." });
-    if (donation.requester.toString() !== req.user?.id) {
-      return res.status(403).json({ success: false, message: "You can only delete your own requests." });
+    const donation = await Donation.findOneAndDelete({
+      _id: req.params.id,
+      requester: req.user?.id,
+      status: "pending",
+    });
+    if (donation) {
+      return res.status(200).json({ success: true, message: "Donation request deleted successfully." });
     }
-    if (donation.status !== "pending") {
-      return res.status(400).json({ success: false, message: "Only pending requests can be deleted." });
-    }
-    await donation.deleteOne();
-    return res.status(200).json({ success: true, message: "Donation request deleted successfully." });
+    const exists = await Donation.exists({ _id: req.params.id });
+    if (!exists) return res.status(404).json({ success: false, message: "Donation request not found." });
+    const owned = await Donation.exists({ _id: req.params.id, requester: req.user?.id });
+    if (!owned) return res.status(403).json({ success: false, message: "You can only delete your own requests." });
+    return res.status(409).json({ success: false, message: "Only pending requests can be deleted." });
   } catch (error) {
     console.error("Delete donation error:", error);
     return res.status(500).json({ success: false, message: "Internal server error." });
