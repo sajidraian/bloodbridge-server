@@ -38,21 +38,38 @@ export const updateMyProfile = async (
   res: Response
 ) => {
   try {
-    const { name, avatar, bloodGroup, district, upazila } = req.body;
+    const allowedFields = ["name", "avatar", "bloodGroup", "district", "upazila"] as const;
+    const updates: Record<string, string> = {};
+    for (const field of allowedFields) {
+      if (Object.prototype.hasOwnProperty.call(req.body, field)) {
+        const value = req.body[field];
+        if (typeof value !== "string") {
+          return res.status(400).json({ success: false, message: `Invalid ${field} value.` });
+        }
+        updates[field] = value.trim();
+      }
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ success: false, message: "No valid profile fields provided." });
+    }
+    if ("name" in updates && !updates.name) {
+      return res.status(400).json({ success: false, message: "Name cannot be empty." });
+    }
+    if ("avatar" in updates && updates.avatar && !/^https?:\\/\\/.+/i.test(updates.avatar)) {
+      return res.status(400).json({ success: false, message: "Avatar must be a valid HTTP or HTTPS URL." });
+    }
+    if ("district" in updates && !updates.district) {
+      return res.status(400).json({ success: false, message: "District cannot be empty." });
+    }
+    if ("upazila" in updates && !updates.upazila) {
+      return res.status(400).json({ success: false, message: "Upazila cannot be empty." });
+    }
 
     const updatedUser = await User.findByIdAndUpdate(
       req.user?.id,
-      {
-        name,
-        avatar,
-        bloodGroup,
-        district,
-        upazila,
-      },
-      {
-        new: true,
-        runValidators: true,
-      }
+      { $set: updates },
+      { new: true, runValidators: true }
     );
 
     if (!updatedUser) {
