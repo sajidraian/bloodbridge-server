@@ -80,8 +80,7 @@ export const askDonationAssistant = async (req: Request, res: Response) => {
         success: true,
         mode: "knowledge-base",
         answer: fallback(question),
-        notice: "Gemini is temporarily unavailable. Showing built-in blood-donation guidance.",
-        diagnostic,
+        notice: "Gemini is temporarily unavailable. Showing built-in blood-donation guidance."
       });
     }
 
@@ -96,8 +95,7 @@ export const askDonationAssistant = async (req: Request, res: Response) => {
         success: true,
         mode: "knowledge-base",
         answer: fallback(question),
-        notice: "Gemini returned an empty response. Showing built-in guidance instead.",
-        diagnostic: { issue: "empty-response", model },
+        notice: "Gemini returned an empty response. Showing built-in guidance instead.": { issue: "empty-response", model },
       });
     }
 
@@ -117,8 +115,7 @@ export const askDonationAssistant = async (req: Request, res: Response) => {
       answer: fallback(question),
       notice: timedOut
         ? "Gemini took too long to respond. Showing built-in guidance instead."
-        : "Could not connect to Gemini. Showing built-in guidance instead.",
-      diagnostic,
+        : "Could not connect to Gemini. Showing built-in guidance instead."
     });
   } finally {
     clearTimeout(timeout);
