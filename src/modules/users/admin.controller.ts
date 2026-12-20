@@ -57,6 +57,17 @@ export const updateUserStatus = async (
       });
     }
 
+    const target = await User.findById(req.params.id).select("role status");
+    if (!target) {
+      return res.status(404).json({ success: false, message: "User not found." });
+    }
+    if (target.role === "admin" && status === "blocked" && target.status !== "blocked") {
+      const activeAdmins = await User.countDocuments({ role: "admin", status: "active" });
+      if (activeAdmins <= 1) {
+        return res.status(409).json({ success: false, message: "The last active admin cannot be blocked." });
+      }
+    }
+
     const user = await User.findByIdAndUpdate(
       req.params.id,
       { status },
@@ -105,6 +116,17 @@ export const updateUserRole = async (
         success: false,
         message: "You cannot change your own role.",
       });
+    }
+
+    const target = await User.findById(req.params.id).select("role status");
+    if (!target) {
+      return res.status(404).json({ success: false, message: "User not found." });
+    }
+    if (target.role === "admin" && role !== "admin" && target.status === "active") {
+      const activeAdmins = await User.countDocuments({ role: "admin", status: "active" });
+      if (activeAdmins <= 1) {
+        return res.status(409).json({ success: false, message: "The last active admin cannot be demoted." });
+      }
     }
 
     const user = await User.findByIdAndUpdate(
