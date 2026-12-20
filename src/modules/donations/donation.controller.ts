@@ -81,9 +81,26 @@ export const getDonationById = async (req: AuthRequest, res: Response) => {
     const isRequester = donation.requester.toString() === userId;
     const isAssignedDonor = donation.donor?.toString() === userId;
     const isStaff = req.user?.role === "admin" || req.user?.role === "volunteer";
-    if (!isRequester && !isAssignedDonor && !isStaff) {
+    const isEligibleDonor = req.user?.role === "donor" && donation.status === "pending" && !isRequester;
+
+    if (!isRequester && !isAssignedDonor && !isStaff && !isEligibleDonor) {
       return res.status(403).json({ success: false, message: "Private contact details are available only to the requester, assigned donor, or staff." });
     }
+
+    // Let an eligible donor view a pending request so they can decide whether to accept it,
+    // but never expose the requester's private contact information before assignment.
+    if (isEligibleDonor) {
+      const publicDetails = donation.toObject();
+      publicDetails.requesterEmail = "";
+      publicDetails.fullAddress = "Available after accepting the request";
+      publicDetails.donorEmail = undefined;
+      return res.status(200).json({
+        success: true,
+        message: "Public donation request details retrieved successfully.",
+        data: publicDetails,
+      });
+    }
+
     return res.status(200).json({ success: true, message: "Donation details retrieved successfully.", data: donation });
   } catch (error) {
     console.error("Get donation details error:", error);
