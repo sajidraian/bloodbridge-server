@@ -56,7 +56,7 @@ export const updateMyProfile = async (
     if ("name" in updates && !updates.name) {
       return res.status(400).json({ success: false, message: "Name cannot be empty." });
     }
-    if ("avatar" in updates && updates.avatar && !/^https?:\\/\\/.+/i.test(updates.avatar)) {
+    if ("avatar" in updates && updates.avatar && !/^https?:\/\/.+/i.test(updates.avatar)) {
       return res.status(400).json({ success: false, message: "Avatar must be a valid HTTP or HTTPS URL." });
     }
     if ("district" in updates && !updates.district) {
