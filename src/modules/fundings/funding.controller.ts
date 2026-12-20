@@ -5,6 +5,7 @@ import User from "../users/user.model";
 import { AuthRequest } from "../../middlewares/auth.middleware";
 
 const frontend = () => (process.env.FRONTEND_URL || "http://localhost:3000").replace(/\/$/, "");
+const backend = () => (process.env.BACKEND_URL || `http://localhost:${process.env.PORT || 5000}`).replace(/\/$/, "");
 const stripeKey = () => {
   const key = process.env.STRIPE_SECRET_KEY?.trim();
   if (!key || !key.startsWith("sk_test_")) throw new Error("Stripe test-mode key is not configured.");
@@ -60,7 +61,7 @@ export const createFundingSession = async (req: AuthRequest, res: Response) => {
     form.set("line_items[0][price_data][product_data][name]", "BloodBridge Community Funding");
     form.set("customer_email", user.email);
     form.set("metadata[fundingId]", String(funding._id));
-    form.set("success_url", `${frontend()}/funding?payment=success&session_id={CHECKOUT_SESSION_ID}`);
+    form.set("success_url", `${backend()}/api/funding/success?session_id={CHECKOUT_SESSION_ID}`);
     form.set("cancel_url", `${frontend()}/funding?payment=failed`);
 
     const session = await stripeRequest("checkout/sessions", {
