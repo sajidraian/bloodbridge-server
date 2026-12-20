@@ -56,6 +56,8 @@ app.use(
 );
 // Stripe requires the unmodified raw request body to verify webhook signatures.
 app.post("/api/funding/webhook", express.raw({ type: "application/json" }), stripeWebhook);
+// Avatar uploads arrive as base64 JSON (up to 5 MB decoded) before registration.
+app.use("/api/users", express.json({ limit: "8mb" }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use("/api/auth", authRoutes);
