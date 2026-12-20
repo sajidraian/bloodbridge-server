@@ -108,14 +108,15 @@ BloodBridge API powers the BloodBridge frontend and manages application data thr
 - Verify signed Stripe webhook payloads for checkout.session.completed.
 - Retrieve paid funding history and the current user's funding records.
 
-### AI-assisted donation information
+### AI-assisted website and donation information
 
-- Optional Google Gemini integration for general blood-donation information.
-- Built-in knowledge-base fallback when Gemini is not configured.
-- Public assistant status endpoint.
-- Question length limited to 1,000 characters.
-- Gemini requests have a timeout.
-- System guidance limits the assistant to general education; it must not diagnose, decide individual eligibility, prescribe or change medication, or determine transfusion compatibility.
+- Optional Google Gemini integration for BloodBridge usage guidance and general blood-donation information.
+- Bangla and English built-in guidance fallback when Gemini is not configured or temporarily unavailable.
+- Public assistant status endpoint and public question endpoint.
+- Questions are limited to 1,000 characters; up to eight recent conversation messages can be supplied for contextual follow-ups.
+- Chat requests are rate limited to 20 requests per client IP in a rolling 10-minute window.
+- Gemini requests have a 25-second timeout and the API key remains server-side.
+- System guidance prevents the assistant from claiming it can perform account actions or contact donors; it must not diagnose, decide personal eligibility, prescribe or change medication, or determine transfusion compatibility.
 
 ### Contact messages and health
 
@@ -232,7 +233,7 @@ STRIPE_WEBHOOK_SECRET=whsec_replace_me
 
 # Optional Gemini assistant
 GEMINI_API_KEY=
-GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_MODEL=gemini-2.5-flash
 ~~~
 
 Never commit real environment files or credentials. Configure production values in Render's Environment settings. Do not prefix server secrets with NEXT_PUBLIC_.
@@ -473,11 +474,15 @@ Question body:
 
 ~~~json
 {
-  "question": "What should someone know before a planned blood donation?"
+  "question": "What should someone know before a planned blood donation?",
+  "history": [
+    { "role": "user", "text": "I am new to BloodBridge." },
+    { "role": "assistant", "text": "I can explain how the platform works." }
+  ]
 }
 ~~~
 
-The question must contain 1–1,000 characters. When GEMINI_API_KEY is configured, the controller calls the configured Gemini model. Otherwise, it returns built-in educational guidance. The assistant is not a medical service and must not determine personal eligibility, recommend medication changes, diagnose symptoms, or decide transfusion compatibility.
+The question must contain 1–1,000 characters. The optional history array accepts up to eight recent user/assistant messages to support follow-up questions. When GEMINI_API_KEY is configured, the controller calls the configured Gemini model; otherwise it returns built-in Bangla/English guidance. The POST endpoint allows 20 requests per client IP per 10 minutes and returns HTTP 429 with Retry-After when exceeded. The assistant is not a medical service and must not determine personal eligibility, recommend medication changes, diagnose symptoms, or decide transfusion compatibility.
 
 ### Contact messages — /api/contact
 
@@ -587,7 +592,7 @@ Subscribe to checkout.session.completed. For local development, use a Stripe web
 
 Set GEMINI_API_KEY to enable Gemini-powered answers. GEMINI_MODEL can select the model; when unset, the controller defaults to gemini-2.5-flash.
 
-Without a key, the status endpoint reports knowledge-base mode and chatbot questions receive built-in educational guidance. The server limits question length to 1,000 characters and applies a timeout to Gemini requests.
+Without a key, the status endpoint reports knowledge-base mode and chatbot questions receive built-in Bangla/English website and donation guidance. The server limits question length to 1,000 characters, accepts up to eight recent context messages, rate limits each client IP to 20 requests per 10 minutes, and applies a 25-second timeout to Gemini requests.
 
 The assistant provides general information only and is not a substitute for professional medical advice.
 
