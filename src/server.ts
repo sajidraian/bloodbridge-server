@@ -30,7 +30,30 @@ console.log(
 
 const app = express();
 
-app.use(cors());
+const allowedOrigins = (process.env.FRONTEND_URL || "")
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/$/, ""))
+  .filter(Boolean);
+
+if (process.env.NODE_ENV !== "production") {
+  allowedOrigins.push("http://localhost:3000");
+}
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Allow non-browser/server-to-server requests without an Origin header.
+      if (!origin) return callback(null, true);
+      const normalizedOrigin = origin.replace(/\/$/, "");
+      if (allowedOrigins.includes(normalizedOrigin)) {
+        return callback(null, true);
+      }
+      return callback(new Error("Origin is not allowed by BloodBridge CORS policy."));
+    },
+    methods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
 // Stripe requires the unmodified raw request body to verify webhook signatures.
 app.post("/api/funding/webhook", express.raw({ type: "application/json" }), stripeWebhook);
 app.use(express.json());
