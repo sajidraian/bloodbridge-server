@@ -7,7 +7,7 @@ export interface IFunding extends mongoose.Document {
   amount: number;
   currency: string;
   paymentStatus: "pending" | "paid" | "failed";
-paymentGateway: "sslcommerz";
+  paymentGateway: "stripe";
   transactionId?: string;
   paymentSessionId?: string;
   paidAt?: Date;
@@ -15,72 +15,18 @@ paymentGateway: "sslcommerz";
   updatedAt: Date;
 }
 
-const fundingSchema = new Schema<IFunding>(
-  {
-    user: {
-      type: Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-    },
+const fundingSchema = new Schema<IFunding>({
+  user: { type: Schema.Types.ObjectId, ref: "User", required: true },
+  userName: { type: String, required: true, trim: true },
+  userEmail: { type: String, required: true, lowercase: true, trim: true },
+  amount: { type: Number, required: true, min: [1, "Funding amount must be at least 1"] },
+  currency: { type: String, default: "BDT", uppercase: true },
+  paymentStatus: { type: String, enum: ["pending", "paid", "failed"], default: "pending" },
+  paymentGateway: { type: String, enum: ["stripe"], required: true },
+  transactionId: { type: String, unique: true, sparse: true },
+  paymentSessionId: { type: String },
+  paidAt: { type: Date },
+}, { timestamps: true });
 
-    userName: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-
-    userEmail: {
-      type: String,
-      required: true,
-      lowercase: true,
-      trim: true,
-    },
-
-    amount: {
-      type: Number,
-      required: true,
-      min: [1, "Funding amount must be at least 1"],
-    },
-
-    currency: {
-      type: String,
-      default: "BDT",
-      uppercase: true,
-    },
-
-    paymentStatus: {
-      type: String,
-      enum: ["pending", "paid", "failed"],
-      default: "pending",
-    },
-
-    paymentGateway: {
-  type: String,
-  enum: ["sslcommerz"],
-  required: true,
-},
-
-    transactionId: {
-      type: String,
-      unique: true,
-      sparse: true,
-    },
-
-    paymentSessionId: {
-      type: String,
-    },
-
-    paidAt: {
-      type: Date,
-    },
-  },
-  {
-    timestamps: true,
-  }
-);
-
-const Funding =
-  mongoose.models.Funding ||
-  mongoose.model<IFunding>("Funding", fundingSchema);
-
+const Funding = mongoose.models.Funding || mongoose.model<IFunding>("Funding", fundingSchema);
 export default Funding;
