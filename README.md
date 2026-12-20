@@ -227,6 +227,8 @@ GitHub Actions is configured to run backend checks on repository updates. Check 
 
 Set environment variables in the hosting provider dashboard. Do not store production secrets in the repository.
 
+For the deployed Render service, set `FRONTEND_URL=https://bloodbridge-client-ebon.vercel.app` (the exact deployed Vercel origin, without a trailing slash). If you intentionally serve the same backend from more than one frontend origin, provide comma-separated origins; Stripe success/cancel redirects use the first origin as the canonical frontend. Keep `BACKEND_URL` set to the Render service URL.
+
 ## 🔗 Related repository
 
 👉 [BloodBridge Client — Next.js Frontend](https://github.com/sajidraian/bloodbridge-client)
