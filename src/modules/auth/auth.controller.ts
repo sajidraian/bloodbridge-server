@@ -23,7 +23,8 @@ export const registerUser = async (req: Request, res: Response) => {
       !bloodGroup ||
       !district ||
       !upazila ||
-      !password
+      !password ||
+      !confirm_password
     ) {
       return res.status(400).json({
         success: false,
@@ -32,7 +33,7 @@ export const registerUser = async (req: Request, res: Response) => {
     }
 
     // Check password match
-    if (confirm_password && password !== confirm_password) {
+    if (password.length < 6) {\n      return res.status(400).json({\n        success: false,\n        message: "Password must contain at least 6 characters.",\n      });\n    }\n\n    if (password !== confirm_password) {
       return res.status(400).json({
         success: false,
         message: "Passwords do not match.",
