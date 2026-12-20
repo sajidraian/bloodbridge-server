@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 
 const fallback = (question: string): string => {
   const q = question.toLowerCase();
-  const bangla = /[\\u0980-\\u09FF]/.test(question);
+  const bangla = /[\u0980-\u09FF]/.test(question);
 
   if (/find.*donor|search.*donor|donor.*find|খুঁজ.*(ডোনার|রক্তদাতা)|ডোনার.*খুঁজ|রক্তদাতা.*খুঁজ/.test(q)) {
     return bangla
