@@ -17,14 +17,29 @@ export const createDonationRequest = async (req: AuthRequest, res: Response) => 
     if (!user || user.status !== "active") {
       return res.status(403).json({ success: false, message: "Your account cannot create donation requests." });
     }
-    if (!recipientName || !recipientDistrict || !recipientUpazila || !hospitalName ||
-        !fullAddress || !bloodGroup || !donationDate || !donationTime) {
+    const requiredValues = [recipientName, recipientDistrict, recipientUpazila, hospitalName, fullAddress, bloodGroup, donationDate, donationTime];
+    if (requiredValues.some((value) => typeof value !== "string" || !value.trim())) {
       return res.status(400).json({ success: false, message: "Please provide all required fields." });
+    }
+    const normalizedBloodGroup = bloodGroup.trim().toUpperCase();
+    const validBloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
+    if (!validBloodGroups.includes(normalizedBloodGroup)) {
+      return res.status(400).json({ success: false, message: "Please select a valid blood group." });
+    }
+    const parsedDonationDate = new Date(donationDate);
+    if (Number.isNaN(parsedDonationDate.getTime())) {
+      return res.status(400).json({ success: false, message: "Please provide a valid donation date." });
+    }
+    if (requestMessage !== undefined && typeof requestMessage !== "string") {
+      return res.status(400).json({ success: false, message: "Request message must be text." });
     }
     const donation = await Donation.create({
       requester: user._id, requesterName: user.name, requesterEmail: user.email,
-      recipientName, recipientDistrict, recipientUpazila, hospitalName,
-      fullAddress, bloodGroup, donationDate, donationTime, requestMessage,
+      recipientName: recipientName.trim(), recipientDistrict: recipientDistrict.trim(),
+      recipientUpazila: recipientUpazila.trim(), hospitalName: hospitalName.trim(),
+      fullAddress: fullAddress.trim(), bloodGroup: normalizedBloodGroup,
+      donationDate: parsedDonationDate, donationTime: donationTime.trim(),
+      requestMessage: typeof requestMessage === "string" ? requestMessage.trim().slice(0, 1000) : "",
     });
     return res.status(201).json({ success: true, message: "Donation request created successfully.", data: donation });
   } catch (error) {
