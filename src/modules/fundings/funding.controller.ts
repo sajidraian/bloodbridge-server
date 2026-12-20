@@ -1,33 +1,37 @@
 import { Request, Response } from "express";
-import Stripe from "stripe";
+import { createHmac, timingSafeEqual } from "crypto";
 import Funding from "./funding.model";
 import User from "../users/user.model";
 import { AuthRequest } from "../../middlewares/auth.middleware";
 
 const frontend = () => (process.env.FRONTEND_URL || "http://localhost:3000").replace(/\/$/, "");
-const getStripe = () => {
+const stripeKey = () => {
   const key = process.env.STRIPE_SECRET_KEY?.trim();
-  if (!key || !key.startsWith("sk_test_")) {
-    throw new Error("Stripe test-mode secret key is not configured.");
-  }
-  return new Stripe(key);
+  if (!key || !key.startsWith("sk_test_")) throw new Error("Stripe test-mode key is not configured.");
+  return key;
+};
+
+const stripeRequest = async (path: string, init?: RequestInit): Promise<any> => {
+  const response = await fetch(`https://api.stripe.com/v1/${path}`, {
+    ...init,
+    headers: { Authorization: `Bearer ${stripeKey()}`, ...(init?.headers || {}) },
+    signal: AbortSignal.timeout(20000),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data?.error?.message || `Stripe API error (${response.status})`);
+  return data;
 };
 
 const markSessionPaid = async (sessionId: string) => {
-  const session = await getStripe().checkout.sessions.retrieve(sessionId);
+  const session = await stripeRequest(`checkout/sessions/${encodeURIComponent(sessionId)}`);
   if (session.payment_status !== "paid" || !session.metadata?.fundingId) return false;
-
   const funding = await Funding.findById(session.metadata.fundingId);
   if (!funding) return false;
   if (funding.paymentStatus === "paid") return true;
-
-  const amount = Number(session.amount_total);
-  if (session.currency?.toUpperCase() !== "BDT" || amount !== funding.amount * 100) return false;
-
+  if (session.currency?.toUpperCase() !== "BDT" || Number(session.amount_total) !== funding.amount * 100) return false;
   const updated = await Funding.findOneAndUpdate(
     { _id: funding._id, paymentStatus: "pending", transactionId: session.id },
-    { $set: { paymentStatus: "paid", paidAt: new Date() } },
-    { new: true }
+    { $set: { paymentStatus: "paid", paidAt: new Date() } }, { new: true }
   );
   const current = updated || await Funding.findById(funding._id);
   return current?.paymentStatus === "paid";
@@ -40,41 +44,34 @@ export const createFundingSession = async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ success: false, message: "Enter a whole-number amount between ৳10 and ৳500,000." });
     }
     const user = await User.findById(req.user?.id);
-    if (!user || user.status !== "active") {
-      return res.status(403).json({ success: false, message: "An active account is required." });
-    }
+    if (!user || user.status !== "active") return res.status(403).json({ success: false, message: "An active account is required." });
 
     const funding = await Funding.create({
-      user: user._id,
-      userName: user.name,
-      userEmail: user.email,
-      amount,
-      currency: "BDT",
-      paymentStatus: "pending",
-      paymentGateway: "stripe",
+      user: user._id, userName: user.name, userEmail: user.email, amount,
+      currency: "BDT", paymentStatus: "pending", paymentGateway: "stripe",
     });
 
-    const session = await getStripe().checkout.sessions.create({
-      mode: "payment",
-      payment_method_types: ["card"],
-      line_items: [{
-        quantity: 1,
-        price_data: {
-          currency: "bdt",
-          unit_amount: amount * 100,
-          product_data: { name: "BloodBridge Community Funding" },
-        },
-      }],
-      customer_email: user.email,
-      metadata: { fundingId: String(funding._id) },
-      success_url: `${frontend()}/funding?payment=success&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${frontend()}/funding?payment=failed`,
+    const form = new URLSearchParams();
+    form.set("mode", "payment");
+    form.set("payment_method_types[0]", "card");
+    form.set("line_items[0][quantity]", "1");
+    form.set("line_items[0][price_data][currency]", "bdt");
+    form.set("line_items[0][price_data][unit_amount]", String(amount * 100));
+    form.set("line_items[0][price_data][product_data][name]", "BloodBridge Community Funding");
+    form.set("customer_email", user.email);
+    form.set("metadata[fundingId]", String(funding._id));
+    form.set("success_url", `${frontend()}/funding?payment=success&session_id={CHECKOUT_SESSION_ID}`);
+    form.set("cancel_url", `${frontend()}/funding?payment=failed`);
+
+    const session = await stripeRequest("checkout/sessions", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: form.toString(),
     });
 
     funding.transactionId = session.id;
     funding.paymentSessionId = session.id;
     await funding.save();
-
     if (!session.url) throw new Error("Stripe did not return a Checkout URL.");
     return res.status(200).json({ success: true, data: { checkoutUrl: session.url, fundingId: funding._id } });
   } catch (error) {
@@ -86,14 +83,26 @@ export const createFundingSession = async (req: AuthRequest, res: Response) => {
 export const stripeWebhook = async (req: Request, res: Response) => {
   const signature = req.headers["stripe-signature"];
   const secret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
-  if (!secret || typeof signature !== "string") {
-    return res.status(400).send("Missing Stripe webhook signature configuration.");
+  if (!secret || typeof signature !== "string" || !Buffer.isBuffer(req.body)) {
+    return res.status(400).send("Missing Stripe webhook configuration.");
   }
   try {
-    const event = getStripe().webhooks.constructEvent(req.body, signature, secret);
-    if (event.type === "checkout.session.completed") {
-      const session = event.data.object as Stripe.Checkout.Session;
-      await markSessionPaid(session.id);
+    const parts = Object.fromEntries(signature.split(",").map((part) => {
+      const index = part.indexOf("="); return [part.slice(0, index), part.slice(index + 1)];
+    }));
+    const timestamp = parts.t;
+    const received = parts.v1;
+    if (!timestamp || !received || Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) {
+      return res.status(400).send("Invalid Stripe webhook timestamp.");
+    }
+    const expected = createHmac("sha256", secret).update(`${timestamp}.`).update(req.body).digest("hex");
+    const a = Buffer.from(expected, "hex");
+    const b = Buffer.from(received, "hex");
+    if (a.length !== b.length || !timingSafeEqual(a, b)) return res.status(400).send("Invalid Stripe webhook signature.");
+
+    const event = JSON.parse(req.body.toString("utf8"));
+    if (event.type === "checkout.session.completed" && event.data?.object?.id) {
+      await markSessionPaid(String(event.data.object.id));
     }
     return res.json({ received: true });
   } catch (error) {
@@ -116,10 +125,7 @@ export const verifyStripeSuccess = async (req: Request, res: Response) => {
 
 export const getFundingHistory = async (_req: AuthRequest, res: Response) => {
   try {
-    const rows = await Funding.find({ paymentStatus: "paid" })
-      .select("userName amount currency paidAt createdAt")
-      .sort({ paidAt: -1, createdAt: -1 })
-      .limit(200);
+    const rows = await Funding.find({ paymentStatus: "paid" }).select("userName amount currency paidAt createdAt").sort({ paidAt: -1, createdAt: -1 }).limit(200);
     return res.status(200).json({ success: true, data: rows });
   } catch (error) {
     console.error("Funding history error:", error);
@@ -137,5 +143,4 @@ export const getMyFunding = async (req: AuthRequest, res: Response) => {
   }
 };
 
-export const fundingFailure = (_req: Request, res: Response) =>
-  res.redirect(`${frontend()}/funding?payment=failed`);
+export const fundingFailure = (_req: Request, res: Response) => res.redirect(`${frontend()}/funding?payment=failed`);
