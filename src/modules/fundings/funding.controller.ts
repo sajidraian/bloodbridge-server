@@ -4,7 +4,7 @@ import Funding from "./funding.model";
 import User from "../users/user.model";
 import { AuthRequest } from "../../middlewares/auth.middleware";
 
-const frontend = () => (process.env.FRONTEND_URL || "http://localhost:3000").replace(/\/$/, "");
+const frontend = () => (process.env.FRONTEND_URL || "http://localhost:3000").split(",")[0].trim().replace(/\/$/, "");
 const backend = () => (process.env.BACKEND_URL || `http://localhost:${process.env.PORT || 5000}`).replace(/\/$/, "");
 const stripeKey = () => {
   const key = process.env.STRIPE_SECRET_KEY?.trim();
