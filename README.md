@@ -88,7 +88,16 @@ Access is enforced by protected routes and controller-level checks. The API also
 | --- | --- | --- |
 | `POST` | `/api/users/avatar/upload` | 🌍 Public for registration; uploads are limited to JPG, PNG, or WebP images up to 5 MB |
 
-Send JSON with `image` (base64 image content) and `mimeType`. The API validates the image type and size, uploads it to ImgBB using the server-side `IMGBB_API_KEY`, and returns the hosted image URL. The registration and profile forms then save that URL through their existing user/profile flows. Do not place the ImgBB key in frontend variables or commit it to Git.
+Send JSON with `image` (base64 image content) and `mimeType`. The API validates the image type and size, uploads it to ImgBB using the server-side `IMGBB_API_KEY`, and returns the hosted image URL. Registration requires this direct ImgBB image URL, and profile updates accept ImgBB-hosted avatar URLs. Do not place the ImgBB key in frontend variables or commit it to Git.
+
+### User profile API
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| `GET` | `/api/users/me` | 🔐 Authenticated user |
+| `PATCH` | `/api/users/me` | 🔐 Authenticated user |
+
+Profile changes are written to MongoDB by the API and the updated profile document is returned only after the database update succeeds. The frontend then refreshes its local session snapshot so the avatar and profile details update across the interface without requiring another login.
 
 ## 📡 Donation API reference
 
