@@ -233,12 +233,12 @@ export const updateDonationStatus = async (req: AuthRequest, res: Response) => {
     const isRequester = donation.requester.toString() === req.user?.id;
     const isAssignedDonor = donation.donor?.toString() === req.user?.id;
     const isStaff = req.user?.role === "admin" || req.user?.role === "volunteer";
-    const allowed = isStaff || (status === "canceled" && isRequester) || (status === "done" && isAssignedDonor);
+    const allowed = isStaff || isRequester || (status === "done" && isAssignedDonor);
     if (!allowed) {
       return res.status(403).json({
         success: false,
         message: status === "done"
-          ? "Only the assigned donor or staff can mark this request as completed."
+          ? "Only the requester, assigned donor, or staff can mark this request as completed."
           : "Only the requester or staff can cancel this request.",
       });
     }
