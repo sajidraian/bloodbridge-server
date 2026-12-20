@@ -160,8 +160,12 @@ The frontend communicates with the backend through the REST API. Database access
 | AI integration | Google Gemini REST API | Optional information assistant |
 | CI | GitHub Actions | TypeScript production build |
 | Hosting | Render | Backend deployment |
+| Development server | ts-node-dev 2.x | Restart TypeScript server during development |
+| Type definitions | @types packages | Express, Node.js, JWT, CORS, and bcryptjs type support |
 
-The active Stripe, ImgBB, and Gemini integrations use Node.js Fetch/FormData APIs. Private integration credentials are never sent to the browser.
+### Additional declared dependencies
+
+The package manifest also declares cookie-parser 1.4.7 and sslcommerz-lts 1.2.0. The current server middleware does not mount cookie-parser, and the current funding routes use Stripe Checkout test mode; the SSLCommerz helper/dependency is not wired into the active funding API. The active Stripe, ImgBB, and Gemini integrations use Node.js Fetch/FormData APIs. Private integration credentials are never sent to the browser.
 
 ## 👥 Roles and authorization
 
@@ -227,7 +231,7 @@ STRIPE_WEBHOOK_SECRET=whsec_replace_me
 
 # Optional Gemini assistant
 GEMINI_API_KEY=
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 ~~~
 
 Never commit real environment files or credentials. Configure production values in Render's Environment settings. Do not prefix server secrets with NEXT_PUBLIC_.
