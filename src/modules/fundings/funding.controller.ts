@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import Funding from "./funding.model";
+import { getSslCommerz } from "../../config/sslcommerz";
 import User from "../users/user.model";
 import { AuthRequest } from "../../middlewares/auth.middleware";
 
