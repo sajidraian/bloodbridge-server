@@ -14,6 +14,7 @@ const systemInstruction = "You are BloodBridge's helpful blood-donation informat
 
 export const getChatbotStatus = (_req: Request, res: Response) => {
   const configured = Boolean(process.env.GEMINI_API_KEY?.trim());
+  console.log("[CHATBOT CHECK] Gemini key loaded:", configured);
   return res.status(200).json({
     success: true,
     configured,
