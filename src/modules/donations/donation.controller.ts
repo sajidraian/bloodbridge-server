@@ -58,10 +58,17 @@ export const getPendingDonationRequests = async (_req: Request, res: Response) =
 };
 
 // 4. Get Donation Details (authenticated route; includes private contact details)
-export const getDonationById = async (req: Request, res: Response) => {
+export const getDonationById = async (req: AuthRequest, res: Response) => {
   try {
     const donation = await Donation.findById(req.params.id);
     if (!donation) return res.status(404).json({ success: false, message: "Donation request not found." });
+    const userId = req.user?.id;
+    const isRequester = donation.requester.toString() === userId;
+    const isAssignedDonor = donation.donor?.toString() === userId;
+    const isStaff = req.user?.role === "admin" || req.user?.role === "volunteer";
+    if (!isRequester && !isAssignedDonor && !isStaff) {
+      return res.status(403).json({ success: false, message: "Private contact details are available only to the requester, assigned donor, or staff." });
+    }
     return res.status(200).json({ success: true, message: "Donation details retrieved successfully.", data: donation });
   } catch (error) {
     console.error("Get donation details error:", error);
@@ -162,9 +169,13 @@ export const updateDonationStatus = async (req: AuthRequest, res: Response) => {
       });
     }
 
-    donation.status = status;
-    await donation.save();
-    return res.status(200).json({ success: true, message: `Donation request ${status} successfully.`, data: donation });
+    const updated = await Donation.findOneAndUpdate(
+      { _id: donation._id, status: "inprogress" },
+      { $set: { status } },
+      { new: true, runValidators: true }
+    );
+    if (!updated) return res.status(409).json({ success: false, message: "This request status was already changed." });
+    return res.status(200).json({ success: true, message: `Donation request ${status} successfully.`, data: updated });
   } catch (error) {
     console.error("Update status error:", error);
     return res.status(500).json({ success: false, message: "Internal server error." });
