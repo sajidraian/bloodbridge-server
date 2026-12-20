@@ -110,6 +110,16 @@ export const getDonationById = async (req: AuthRequest, res: Response) => {
 
 export const updateDonationRequest = async (req: AuthRequest, res: Response) => {
   try {
+    // Volunteers may only update donation status in the staff management page.
+    // They must never edit request details, including requests they created
+    // before their account role was changed.
+    if (req.user?.role === "volunteer") {
+      return res.status(403).json({
+        success: false,
+        message: "Volunteers are only allowed to update donation request status.",
+      });
+    }
+
     const allowedFields = ["recipientName", "recipientDistrict", "recipientUpazila", "hospitalName", "fullAddress", "bloodGroup", "donationDate", "donationTime", "requestMessage"] as const;
     const updates: Record<string, string> = {};
     for (const field of allowedFields) {
@@ -150,6 +160,15 @@ export const updateDonationRequest = async (req: AuthRequest, res: Response) => 
 
 export const deleteDonationRequest = async (req: AuthRequest, res: Response) => {
   try {
+    // Volunteers have read-only access to request details and cannot delete
+    // requests, even if they were the requester before becoming a volunteer.
+    if (req.user?.role === "volunteer") {
+      return res.status(403).json({
+        success: false,
+        message: "Volunteers are not allowed to delete donation requests.",
+      });
+    }
+
     const isAdmin = req.user?.role === "admin";
     const ownershipFilter = isAdmin ? {} : { requester: req.user?.id };
     const donation = await Donation.findOneAndDelete({
