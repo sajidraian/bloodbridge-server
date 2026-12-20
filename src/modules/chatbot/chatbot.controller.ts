@@ -62,14 +62,34 @@ export const askDonationAssistant = async (req: Request, res: Response) => {
 
     if (!response.ok) {
       const code = payload.error?.status || String(payload.error?.code || response.status);
-      console.error("Gemini API error:", response.status, code, payload.error?.message);
+      const providerMessage = payload.error?.message || response.statusText || "No provider error message was returned.";
+      console.error("[GEMINI DIAGNOSTIC]", JSON.stringify({
+        httpStatus: response.status,
+        providerCode: code,
+        providerMessage,
+      }));
       if (response.status === 400 || response.status === 403) {
-        return res.status(503).json({ success: false, code: "GEMINI_AUTH_OR_REQUEST_ERROR", message: "Gemini rejected the API key or request. Check GEMINI_API_KEY and Google AI Studio API access." });
+        return res.status(503).json({
+          success: false,
+          code: "GEMINI_AUTH_OR_REQUEST_ERROR",
+          message: "Gemini rejected the API key or request.",
+          diagnostic: { httpStatus: response.status, providerCode: code, providerMessage },
+        });
       }
       if (response.status === 429) {
-        return res.status(503).json({ success: false, code: "GEMINI_QUOTA_OR_RATE_LIMIT", message: "Gemini API quota or rate limit reached. Check your Google AI Studio usage and limits." });
+        return res.status(503).json({
+          success: false,
+          code: "GEMINI_QUOTA_OR_RATE_LIMIT",
+          message: "Gemini API quota or rate limit reached.",
+          diagnostic: { httpStatus: response.status, providerCode: code, providerMessage },
+        });
       }
-      return res.status(503).json({ success: false, code: "GEMINI_PROVIDER_ERROR", message: "Gemini could not process the request. Check the backend logs and Google AI Studio project settings." });
+      return res.status(503).json({
+        success: false,
+        code: "GEMINI_PROVIDER_ERROR",
+        message: "Gemini could not process the request.",
+        diagnostic: { httpStatus: response.status, providerCode: code, providerMessage },
+      });
     }
 
     const answer = payload.candidates?.[0]?.content?.parts
