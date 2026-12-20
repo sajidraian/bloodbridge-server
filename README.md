@@ -239,3 +239,44 @@ Set environment variables in the hosting provider dashboard. Do not store produc
 **Reliable workflows for a more connected blood-donation community.**
 
 </div>
+
+
+## 📦 npm packages
+
+The following packages are declared in the current `package.json`. This list reflects the repository manifest, not a claim that every package is used by every route.
+
+**Dependencies**
+
+| Package | Purpose |
+| --- | --- |
+| `express` | HTTP API framework |
+| `mongoose` | MongoDB object modelling |
+| `jsonwebtoken` | JWT creation and verification |
+| `bcryptjs` | Password hashing |
+| `cors` | Cross-origin request configuration |
+| `cookie-parser` | Cookie parsing middleware |
+| `dotenv` | Environment variable loading |
+| `sslcommerz-lts` | Declared payment-related dependency; current documented checkout flow uses Stripe |
+
+**Development dependencies**
+
+| Package | Purpose |
+| --- | --- |
+| `typescript` | TypeScript compiler |
+| `ts-node-dev` | Development server with TypeScript restart support |
+| `@types/bcryptjs`, `@types/cookie-parser`, `@types/cors`, `@types/express`, `@types/jsonwebtoken`, `@types/node` | TypeScript type definitions |
+
+**Available npm scripts:** `npm run dev`, `npm run build`, and `npm start`.
+
+> Dependency maintenance note: `sslcommerz-lts` remains declared in the current manifest, while the implemented and documented funding workflow is Stripe Checkout test mode. Review and remove the unused dependency only together with a verified lockfile update.
+
+## 🧾 Assignment submission checklist
+
+This checklist describes repository evidence; it does not replace a final live-site test on the examiner's device.
+
+- [x] Project name, purpose, live frontend URL, and key backend features documented.
+- [x] Frontend and backend repository links documented.
+- [x] Declared npm dependencies and development dependencies listed above.
+- [x] API routes, role permissions, environment variables, and local setup documented.
+- [x] MongoDB, JWT, Stripe, and optional Gemini configuration documented without publishing real credentials.
+- [ ] Before submission, manually verify production CORS, health/API responses, private-route reload/session persistence, and every role-specific workflow against the assignment PDF.
