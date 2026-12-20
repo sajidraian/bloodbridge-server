@@ -24,11 +24,29 @@ export const registerUser = async (req: Request, res: Response) => {
       !district ||
       !upazila ||
       !password ||
-      !confirm_password
+      !confirm_password ||
+      typeof avatar !== "string" ||
+      !avatar.trim()
     ) {
       return res.status(400).json({
         success: false,
-        message: "All required fields must be provided.",
+        message: "All required fields, including an uploaded avatar, must be provided.",
+      });
+    }
+
+    // Registration avatars must be direct HTTPS image URLs returned by ImgBB.
+    try {
+      const avatarUrl = new URL(avatar);
+      if (avatarUrl.protocol !== "https:" || avatarUrl.hostname !== "i.ibb.co") {
+        return res.status(400).json({
+          success: false,
+          message: "Please upload your avatar through the ImgBB upload field.",
+        });
+      }
+    } catch {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a valid ImgBB avatar URL.",
       });
     }
 
