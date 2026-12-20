@@ -19,6 +19,7 @@ totalDonationRequests,
 pendingRequests,
 inProgressRequests,
 completedRequests,
+canceledRequests,
 fundingResult,
 ] = await Promise.all([
 User.countDocuments(),
@@ -34,6 +35,8 @@ User.countDocuments(),
   Donation.countDocuments({ status: "inprogress" }),
 
   Donation.countDocuments({ status: "done" }),
+
+  Donation.countDocuments({ status: "canceled" }),
 
   Funding.aggregate([
     {
@@ -64,6 +67,7 @@ return res.status(200).json({
     pendingRequests,
     inProgressRequests,
     completedRequests,
+    canceledRequests,
     totalFunding,
     currency: "BDT",
   },
