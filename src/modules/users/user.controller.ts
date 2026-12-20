@@ -56,8 +56,21 @@ export const updateMyProfile = async (
     if ("name" in updates && !updates.name) {
       return res.status(400).json({ success: false, message: "Name cannot be empty." });
     }
-    if ("avatar" in updates && updates.avatar && !/^https?:\/\/.+/i.test(updates.avatar)) {
-      return res.status(400).json({ success: false, message: "Avatar must be a valid HTTP or HTTPS URL." });
+    if ("avatar" in updates && updates.avatar) {
+      try {
+        const avatarUrl = new URL(updates.avatar);
+        if (avatarUrl.protocol !== "https:" || avatarUrl.hostname !== "i.ibb.co") {
+          return res.status(400).json({
+            success: false,
+            message: "Please upload your profile avatar through ImgBB.",
+          });
+        }
+      } catch {
+        return res.status(400).json({
+          success: false,
+          message: "Please provide a valid ImgBB avatar URL.",
+        });
+      }
     }
     if ("district" in updates && !updates.district) {
       return res.status(400).json({ success: false, message: "District cannot be empty." });
