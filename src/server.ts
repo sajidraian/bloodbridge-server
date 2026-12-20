@@ -9,6 +9,7 @@ import donationRoutes from "./modules/donations/donation.routes";
 import adminRoutes from "./modules/users/admin.routes";
 import statsRoutes from "./modules/users/stats.routes";
 import fundingRoutes from "./modules/fundings/funding.routes";
+import { stripeWebhook } from "./modules/fundings/funding.controller";
 import chatbotRoutes from "./modules/chatbot/chatbot.routes";
 import contactRoutes from "./modules/contact/contact.routes";
 
@@ -30,6 +31,8 @@ console.log(
 const app = express();
 
 app.use(cors());
+// Stripe requires the unmodified raw request body to verify webhook signatures.
+app.post("/api/funding/webhook", express.raw({ type: "application/json" }), stripeWebhook);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use("/api/auth", authRoutes);
