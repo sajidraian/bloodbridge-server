@@ -45,6 +45,7 @@ The codebase uses **Express + TypeScript** with MongoDB for persistence and JWT-
 ## 🧩 Core capabilities
 
 - 🔐 **Authentication & authorization** — JWT-protected endpoints and role-aware access.
+- 🖼️ **Avatar uploads** — registration and profile avatars are uploaded to ImgBB through a server-side endpoint; the ImgBB API key is never exposed to the client.
 - 🩸 **Donation management** — create, view, accept, update, and manage donation requests.
 - 👥 **Role-based workflows** — donor, volunteer, and administrator permissions.
 - 🔎 **Request discovery** — public access to pending donation requests.
@@ -80,6 +81,14 @@ flowchart TD
 **Status lifecycle:** `pending` → `inprogress` → `done` / `canceled`
 
 Access is enforced by protected routes and controller-level checks. The API also checks the current user record when authenticating requests, so authorization is not based only on a role value stored in an old token.
+
+## 🖼️ Avatar upload API
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| `POST` | `/api/users/avatar/upload` | 🌍 Public for registration; uploads are limited to JPG, PNG, or WebP images up to 5 MB |
+
+Send JSON with `image` (base64 image content) and `mimeType`. The API validates the image type and size, uploads it to ImgBB using the server-side `IMGBB_API_KEY`, and returns the hosted image URL. The registration and profile forms then save that URL through their existing user/profile flows. Do not place the ImgBB key in frontend variables or commit it to Git.
 
 ## 📡 Donation API reference
 
@@ -188,6 +197,7 @@ MONGODB_URI=your_mongodb_connection_string
 JWT_SECRET=your_long_random_secret
 FRONTEND_URL=http://localhost:3000
 BACKEND_URL=http://localhost:5000
+IMGBB_API_KEY=your_imgbb_api_key
 
 # Stripe TEST MODE only
 STRIPE_SECRET_KEY=sk_test_your_test_secret
@@ -198,7 +208,7 @@ GEMINI_API_KEY=your_gemini_api_key
 GEMINI_MODEL=your_model_name
 ```
 
-Never commit real credentials. Keep `.env` out of source control.
+Never commit real credentials. Keep `.env` out of source control. Set `IMGBB_API_KEY` in the Render environment for production avatar uploads; do not use a `NEXT_PUBLIC_` variable for this secret.
 
 ### 4. Run in development
 
