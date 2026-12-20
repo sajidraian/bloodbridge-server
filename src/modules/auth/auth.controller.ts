@@ -33,7 +33,14 @@ export const registerUser = async (req: Request, res: Response) => {
     }
 
     // Check password match
-    if (password.length < 6) {\n      return res.status(400).json({\n        success: false,\n        message: "Password must contain at least 6 characters.",\n      });\n    }\n\n    if (password !== confirm_password) {
+    if (password.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must contain at least 6 characters.",
+      });
+    }
+
+    if (password !== confirm_password) {
       return res.status(400).json({
         success: false,
         message: "Passwords do not match.",
