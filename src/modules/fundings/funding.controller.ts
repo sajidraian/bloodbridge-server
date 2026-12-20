@@ -54,7 +54,7 @@ export const createFundingSession = async (req: AuthRequest, res: Response) => {
 
     const form = new URLSearchParams();
     form.set("mode", "payment");
-    form.set("payment_method_types[0]", "card");
+    form.set("allowed_payment_method_types[0]", "card");
     form.set("line_items[0][quantity]", "1");
     form.set("line_items[0][price_data][currency]", "bdt");
     form.set("line_items[0][price_data][unit_amount]", String(amount * 100));
