@@ -110,8 +110,10 @@ export const updateDonationRequest = async (req: AuthRequest, res: Response) => 
     if (requiredFields.some((field) => field in updates && !updates[field])) {
       return res.status(400).json({ success: false, message: "Required donation request fields cannot be empty." });
     }
+    const isAdmin = req.user?.role === "admin";
+    const ownershipFilter = isAdmin ? {} : { requester: req.user?.id };
     const donation = await Donation.findOneAndUpdate(
-      { _id: req.params.id, requester: req.user?.id, status: "pending" },
+      { _id: req.params.id, ...ownershipFilter, status: "pending" },
       { $set: updates },
       { new: true, runValidators: true }
     );
@@ -119,7 +121,7 @@ export const updateDonationRequest = async (req: AuthRequest, res: Response) => 
       const exists = await Donation.exists({ _id: req.params.id });
       if (!exists) return res.status(404).json({ success: false, message: "Donation request not found." });
       const owned = await Donation.exists({ _id: req.params.id, requester: req.user?.id });
-      if (!owned) return res.status(403).json({ success: false, message: "You can only update your own requests." });
+      if (!isAdmin && !owned) return res.status(403).json({ success: false, message: "You can only update your own requests." });
       return res.status(409).json({ success: false, message: "Only pending requests can be edited." });
     }
     return res.status(200).json({ success: true, message: "Donation request updated successfully.", data: donation });
@@ -131,9 +133,11 @@ export const updateDonationRequest = async (req: AuthRequest, res: Response) => 
 
 export const deleteDonationRequest = async (req: AuthRequest, res: Response) => {
   try {
+    const isAdmin = req.user?.role === "admin";
+    const ownershipFilter = isAdmin ? {} : { requester: req.user?.id };
     const donation = await Donation.findOneAndDelete({
       _id: req.params.id,
-      requester: req.user?.id,
+      ...ownershipFilter,
       status: "pending",
     });
     if (donation) {
@@ -142,7 +146,7 @@ export const deleteDonationRequest = async (req: AuthRequest, res: Response) => 
     const exists = await Donation.exists({ _id: req.params.id });
     if (!exists) return res.status(404).json({ success: false, message: "Donation request not found." });
     const owned = await Donation.exists({ _id: req.params.id, requester: req.user?.id });
-    if (!owned) return res.status(403).json({ success: false, message: "You can only delete your own requests." });
+    if (!isAdmin && !owned) return res.status(403).json({ success: false, message: "You can only delete your own requests." });
     return res.status(409).json({ success: false, message: "Only pending requests can be deleted." });
   } catch (error) {
     console.error("Delete donation error:", error);
