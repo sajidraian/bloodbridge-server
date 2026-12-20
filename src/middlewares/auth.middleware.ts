@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
+import User from "../modules/users/user.model";
 
 export interface AuthRequest extends Request {
   user?: {
@@ -9,7 +10,7 @@ export interface AuthRequest extends Request {
   };
 }
 
-export const verifyToken = (
+export const verifyToken = async (
   req: AuthRequest,
   res: Response,
   next: NextFunction
@@ -24,20 +25,43 @@ export const verifyToken = (
       });
     }
 
-    const token = authHeader.split(" ")[1];
-
-    if (!process.env.JWT_SECRET) {
-      throw new Error("JWT_SECRET is missing.");
+    const token = authHeader.slice("Bearer ".length).trim();
+    if (!token || !process.env.JWT_SECRET) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid or expired token.",
+      });
     }
 
-    const decoded = jwt.verify(
-      token,
-      process.env.JWT_SECRET
-    ) as AuthRequest["user"];
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (
+      typeof decoded !== "object" ||
+      decoded === null ||
+      typeof decoded.id !== "string"
+    ) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid authentication token.",
+      });
+    }
 
-    req.user = decoded;
+    // Read the current account on every authenticated request. This prevents
+    // blocked users and users with changed roles from relying on stale JWT data.
+    const user = await User.findById(decoded.id).select("_id email role status");
+    if (!user || user.status !== "active") {
+      return res.status(401).json({
+        success: false,
+        message: "Your account is unavailable. Please sign in again.",
+      });
+    }
 
-    next();
+    req.user = {
+      id: user._id.toString(),
+      email: user.email,
+      role: user.role,
+    };
+
+    return next();
   } catch {
     return res.status(401).json({
       success: false,
