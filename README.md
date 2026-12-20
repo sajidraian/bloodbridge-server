@@ -35,6 +35,7 @@ A REST API built with **Node.js, Express, TypeScript, and MongoDB**. It provides
 - [Contact messages](#-contact-messages)
 - [Data models](#-data-models)
 - [Security notes](#-security-notes)
+- [Demo and evaluation account safety](#-demo-and-evaluation-account-safety)
 - [Health checks, CI, and deployment](#-health-checks-ci-and-deployment)
 
 ## 🌐 Overview and live services
@@ -617,6 +618,16 @@ MongoDB is accessed through Mongoose models. The user schema excludes password h
 - Stripe webhook requests are verified using their raw request body and signature.
 - CORS permits configured frontend origins; configure the production origin accurately.
 - Funding is restricted to Stripe test mode.
+
+
+## 🧪 Demo and evaluation account safety
+
+- Demo administrator credentials are **not stored in this public README or repository**. Share evaluator credentials only through the assignment's designated submission field or another private review channel.
+- Use a dedicated demo account with non-production data. Do not use a real user's personal information for demonstrations.
+- Do not change or remove the evaluator account while an assignment review is in progress unless the evaluator requests it.
+- After evaluation, rotate or disable temporary demo credentials as appropriate.
+- Keep Stripe in test mode for assignment demonstrations. Never publish private Stripe keys or webhook secrets.
+
 
 ## 🩺 Health checks, CI, and deployment
 
