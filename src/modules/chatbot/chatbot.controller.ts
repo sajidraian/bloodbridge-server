@@ -95,7 +95,7 @@ export const askDonationAssistant = async (req: Request, res: Response) => {
         success: true,
         mode: "knowledge-base",
         answer: fallback(question),
-        notice: "Gemini returned an empty response. Showing built-in guidance instead.": { issue: "empty-response", model },
+        notice: "Gemini returned an empty response. Showing built-in guidance instead.",
       });
     }
 
