@@ -7,6 +7,24 @@ import { AuthRequest } from "../../middlewares/auth.middleware";
 const frontend = () => (process.env.FRONTEND_URL || "http://localhost:3000").replace(/\/$/, "");
 const backend = () => (process.env.BACKEND_URL || `http://localhost:${process.env.PORT || 5000}`).replace(/\/$/, "");
 
+const withTimeout = <T>(promise: Promise<T>, milliseconds: number): Promise<T> =>
+  new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error("SSLCommerz checkout request timed out. Please try again.")),
+      milliseconds
+    );
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+
 const callbackValue = (req: Request, key: string): string =>
   String(req.body?.[key] ?? req.query?.[key] ?? "").trim();
 
@@ -78,7 +96,7 @@ export const createFundingSession = async (req: AuthRequest, res: Response) => {
     });
 
     const gateway = getSslCommerz();
-    const session = await gateway.init({
+    const session = await withTimeout(gateway.init({
       total_amount: amount,
       currency: "BDT",
       tran_id: tranId,
@@ -97,7 +115,7 @@ export const createFundingSession = async (req: AuthRequest, res: Response) => {
       cus_postcode: "0000",
       cus_country: "Bangladesh",
       cus_phone: "01700000000",
-    });
+    }), 20000);
 
     if (!session?.GatewayPageURL) throw new Error("Payment gateway did not return a checkout URL.");
 
