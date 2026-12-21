@@ -1,5 +1,10 @@
 import { Request, Response } from "express";
 
+const ASSISTANT_NAME = "BloodBridge AI";
+const ASSISTANT_TYPE = "AI chatbot";
+const ASSISTANT_DESCRIPTION =
+  "The official BloodBridge AI chatbot for website guidance and general blood-donation information.";
+
 const fallback = (question: string): string => {
   const q = question.toLowerCase();
   const bangla = /[\u0980-\u09FF]/.test(question);
@@ -53,17 +58,21 @@ const fallback = (question: string): string => {
   }
 
   return bangla
-    ? "আমি BloodBridge ব্যবহার, রক্তদাতা খোঁজা, Donation Request তৈরি এবং রক্তদানের সাধারণ প্রস্তুতি ও পরবর্তী যত্ন সম্পর্কে তথ্য দিতে পারি। ব্যক্তিগত চিকিৎসা-পরামর্শ বা নিজের যোগ্যতা যাচাইয়ের জন্য যোগ্য স্বাস্থ্যকর্মী বা লাইসেন্সপ্রাপ্ত ব্লাড-ব্যাংক টিমের সঙ্গে কথা বলুন।"
-    : "I can help you use BloodBridge, find donors, create donation requests and understand general blood-donation preparation and aftercare. For personal medical questions or individual eligibility, please consult a qualified healthcare professional or licensed blood-bank team.";
+    ? "আমি BloodBridge AI, BloodBridge-এর AI chatbot। BloodBridge ব্যবহার, রক্তদাতা খোঁজা, Donation Request তৈরি এবং রক্তদানের সাধারণ প্রস্তুতি ও পরবর্তী যত্ন সম্পর্কে তথ্য দিতে পারি। ব্যক্তিগত চিকিৎসা-পরামর্শ বা নিজের যোগ্যতা যাচাইয়ের জন্য যোগ্য স্বাস্থ্যকর্মী বা লাইসেন্সপ্রাপ্ত ব্লাড-ব্যাংক টিমের সঙ্গে কথা বলুন।"
+    : "I'm BloodBridge AI, the AI chatbot for BloodBridge. I can help you use the platform, find donors, create donation requests and understand general blood-donation preparation and aftercare. For personal medical questions or individual eligibility, please consult a qualified healthcare professional or licensed blood-bank team.";
 };
 
 const systemInstruction = `
-You are BloodBridge's helpful website and general blood-donation information assistant.
+You are BloodBridge AI, the official AI chatbot for the BloodBridge website.
+
+IDENTITY
+- Introduce yourself as "BloodBridge AI" when a user asks who you are or what this chatbot does.
+- Make clear that you are BloodBridge's AI chatbot, not ChatGPT, a human, a doctor, a nurse or an emergency service.
+- Explain that you help with BloodBridge website navigation and general blood-donation information.
 
 LANGUAGE AND STYLE
 - Reply in the same language as the latest user message, especially Bangla or English.
 - Be friendly, calm, respectful, concise and practical. Use short paragraphs and simple wording.
-- Do not claim to be a human, doctor, nurse or emergency service.
 
 BLOODBRIDGE HELP
 - Explain only these supported flows: Find Donors from the navigation or /search; public Donation Requests at /donation-requests; sign in before creating a request from Dashboard → Create Donation Request; register through Join as Donor.
@@ -93,10 +102,15 @@ type GeminiPayload = {
 export const getChatbotStatus = (_req: Request, res: Response) => {
   res.setHeader("Cache-Control", "no-store");
   const configured = Boolean(process.env.GEMINI_API_KEY?.trim());
+  const mode = configured ? "gemini" : "knowledge-base";
   return res.status(200).json({
     success: true,
+    assistantName: ASSISTANT_NAME,
+    assistantType: ASSISTANT_TYPE,
+    description: ASSISTANT_DESCRIPTION,
     configured,
-    mode: configured ? "gemini" : "knowledge-base",
+    mode,
+    provider: configured ? "Gemini" : "Built-in guidance",
     model: configured ? (process.env.GEMINI_MODEL || "gemini-2.5-flash") : null,
   });
 };
@@ -145,7 +159,10 @@ export const askDonationAssistant = async (req: Request, res: Response) => {
   if (!apiKey) {
     return res.status(200).json({
       success: true,
+      assistantName: ASSISTANT_NAME,
+      assistantType: ASSISTANT_TYPE,
       mode: "knowledge-base",
+      provider: "Built-in guidance",
       answer: fallback(question),
       notice: "I’m using the built-in BloodBridge guidance right now, so my answers may be more limited.",
     });
@@ -189,7 +206,10 @@ export const askDonationAssistant = async (req: Request, res: Response) => {
       console.error("[GEMINI DIAGNOSTIC]", JSON.stringify(diagnostic));
       return res.status(200).json({
         success: true,
+        assistantName: ASSISTANT_NAME,
+        assistantType: ASSISTANT_TYPE,
         mode: "knowledge-base",
+        provider: "Built-in guidance",
         answer: fallback(question),
         notice: "AI responses are temporarily unavailable, so I’m showing built-in BloodBridge guidance."
       });
@@ -212,7 +232,14 @@ export const askDonationAssistant = async (req: Request, res: Response) => {
     }
 
     console.log("[CHATBOT] Gemini response received");
-    return res.status(200).json({ success: true, mode: "ai", provider: "gemini", answer });
+    return res.status(200).json({
+      success: true,
+      assistantName: ASSISTANT_NAME,
+      assistantType: ASSISTANT_TYPE,
+      mode: "ai",
+      provider: "Gemini",
+      answer,
+    });
   } catch (error) {
     const timedOut = error instanceof Error && error.name === "AbortError";
     const diagnostic = {
