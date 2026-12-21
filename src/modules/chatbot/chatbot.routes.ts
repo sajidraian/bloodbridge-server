@@ -26,7 +26,9 @@ const limitChatbotRequests: RequestHandler = (req, res, next) => {
     res.setHeader("RateLimit-Reset", String(Math.ceil(bucket.resetAt / 1000)));
     return res.status(429).json({
       success: false,
-      message: "You've reached the chat limit for now. Please try again in a few minutes.",
+      assistantName: "BloodBridge AI",
+      assistantType: "AI chatbot",
+      message: "You've reached the BloodBridge AI chat limit for now. Please try again in a few minutes.",
     });
   }
 
