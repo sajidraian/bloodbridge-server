@@ -225,7 +225,10 @@ export const askDonationAssistant = async (req: Request, res: Response) => {
       console.error("[GEMINI DIAGNOSTIC]", JSON.stringify({ issue: "empty-response", model }));
       return res.status(200).json({
         success: true,
+        assistantName: ASSISTANT_NAME,
+        assistantType: ASSISTANT_TYPE,
         mode: "knowledge-base",
+        provider: "Built-in guidance",
         answer: fallback(question),
         notice: "I couldn’t prepare an AI response, so I’m showing built-in BloodBridge guidance instead.",
       });
@@ -250,7 +253,10 @@ export const askDonationAssistant = async (req: Request, res: Response) => {
     console.error("[GEMINI DIAGNOSTIC]", JSON.stringify(diagnostic));
     return res.status(200).json({
       success: true,
+      assistantName: ASSISTANT_NAME,
+      assistantType: ASSISTANT_TYPE,
       mode: "knowledge-base",
+      provider: "Built-in guidance",
       answer: fallback(question),
       notice: timedOut
         ? "The AI response took too long, so I’m showing built-in BloodBridge guidance instead."
