@@ -588,15 +588,17 @@ Subscribe to checkout.session.completed. For local development, use a Stripe web
 
 > This is a test-mode assignment integration, not production-ready live payment processing.
 
-## 🤖 Gemini information assistant
+## 🤖 BloodBridge AI chatbot (Gemini provider)
+
+**BloodBridge AI** is the official name and user-facing identity of the website chatbot. The API reports the assistant name and type (BloodBridge AI, AI chatbot) to the frontend so the floating widget, chat panel, and backend responses use consistent branding.
 
 Set GEMINI_API_KEY in the backend environment to enable Gemini-powered answers. GEMINI_MODEL can select the model; when unset, the controller defaults to gemini-2.5-flash. The key must remain server-side and must never be added to a NEXT_PUBLIC_ frontend variable.
 
-Without a key, GET /api/chatbot/status reports knowledge-base mode and questions receive built-in Bangla/English BloodBridge guidance. With a key, the API uses the configured Gemini model and falls back to the same guidance if the provider is unavailable or returns an unusable response.
+Without a key, GET /api/chatbot/status reports built-in guidance mode and questions receive built-in Bangla/English BloodBridge guidance. With a key, the API uses the configured Gemini model and falls back to the same guidance if the provider is unavailable or returns an unusable response. The status response includes assistantName, assistantType, description, mode, provider, and the configured model when applicable. Successful chat responses also identify BloodBridge AI and the selected response mode/provider.
 
 The public POST /api/chatbot endpoint enforces a 1,000-character question limit, accepts at most eight recent user/assistant history entries, caps each history entry at 800 characters and the combined history at 4,800 characters, rate limits each client IP to 20 requests per 10 minutes, and applies a 25-second upstream timeout. Responses use Cache-Control: no-store. Conversation history is treated as untrusted context and is not saved as a chat transcript in MongoDB.
 
-The assistant provides general educational information only. It must not diagnose, determine personal donation eligibility, recommend medication changes, or decide transfusion compatibility. Personal and urgent medical questions must be referred to a qualified healthcare professional, licensed blood-bank team, treating hospital or local emergency service as appropriate.
+The chatbot provides general educational information only. It must not diagnose, determine personal donation eligibility, recommend medication changes, or decide transfusion compatibility. Personal and urgent medical questions must be referred to a qualified healthcare professional, licensed blood-bank team, treating hospital or local emergency service as appropriate.
 
 ## ✉️ Contact messages
 
