@@ -463,12 +463,12 @@ Accepted MIME types are image/jpeg, image/png, and image/webp. The decoded file 
 
 A successful response contains the hosted url and displayUrl. The ImgBB key is never returned to the frontend.
 
-### Information assistant — /api/chatbot
+### BloodBridge AI chatbot — /api/chatbot
 
 | Method | Endpoint | Access | Description |
 | --- | --- | --- | --- |
-| GET | /status | Public | Report Gemini configuration and assistant mode |
-| POST | / | Public | Answer a general blood-donation information question |
+| GET | /status | Public | Report BloodBridge AI chatbot identity, provider configuration and service mode |
+| POST | / | Public | Ask BloodBridge AI about website support and general blood-donation information |
 
 Question body:
 
